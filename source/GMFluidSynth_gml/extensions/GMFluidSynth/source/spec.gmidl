@@ -1,0 +1,420 @@
+[gml_api]
+module GMFluidSynth;
+
+// GMFluidSynth: SoundFont music and instruments for GameMaker, powered by FluidSynth (LGPL-2.1, linked dynamically).
+//
+// The extension runs one synthesizer on its own audio device (miniaudio), beside GameMaker's audio: load SoundFonts
+// (.sf2 / .sf3 / .dls), play notes live, play .mid files with the player, and render MIDI to WAV files or buffers
+// (for GameMaker buffer sounds).
+//
+// Channels are 0..15 (channel 9 is drums in General MIDI). Keys, velocities and controller values are 0..127.
+// Handles: SoundFonts and players are integers > 0. Functions that create something return the handle or a negative
+// FluidSynthError. Functions that change something return a FluidSynthError (Ok = 0).
+// Off-platform (HTML5 for now) every call returns undefined and does nothing.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum FluidSynthError : int32
+{
+    Ok = 0,
+    NotInitialized = -1,
+    AlreadyInitialized = -2,
+    DeviceFailed = -3,
+    SynthFailed = -4,
+    InvalidHandle = -5,
+    FileNotFound = -6,
+    LoadFailed = -7,
+    InvalidArgument = -8,
+    Unsupported = -9,
+    Busy = -10,
+    BufferTooSmall = -11,
+    WriteFailed = -12
+}
+
+// fluidsynth_player_get_state
+[global, bind = typed_gml]
+enum FluidSynthPlayerState : int32
+{
+    Ready = 0,     // loaded, not started (or stopped)
+    Playing = 1,
+    Stopping = 2,  // stop requested, ends at the next audio block
+    Done = 3       // reached the end (and every loop)
+}
+
+[global, bind = typed_gml]
+enum FluidSynthChorusType : int32
+{
+    Sine = 0,
+    Triangle = 1
+}
+
+// Sample interpolation: higher = cleaner high notes, more CPU
+[global, bind = typed_gml]
+enum FluidSynthInterpolation : int32
+{
+    None = 0,
+    Linear = 1,
+    FourthOrder = 4,   // default
+    SeventhOrder = 7
+}
+
+// fluidsynth_render_*: sample format written to a GameMaker buffer
+[global, bind = typed_gml]
+enum FluidSynthSampleFormat : int32
+{
+    S16 = 0,   // signed 16-bit (buffer_s16): ready for audio_create_buffer_sound
+    F32 = 1    // 32-bit float (buffer_f32)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Structs
+// ---------------------------------------------------------------------------------------------------------------------
+
+// fluidsynth_init settings: every field is optional
+[global]
+class `[[FluidSynthSettings]]` prototype Object
+{
+    [field, type_hint = `int32?`]
+    property sample_rate : gmval { get; set; }   // default 44100
+    [field, type_hint = `int32?`]
+    property buffer_frames : gmval { get; set; } // audio block: 256 / 512 (default) / 1024. Smaller = less latency
+    [field, type_hint = `int32?`]
+    property polyphony : gmval { get; set; }     // most voices at once, default 256
+    [field, type_hint = `int32?`]
+    property device : gmval { get; set; }        // output device index (fluidsynth_device_name), default = system default
+    [field, type_hint = `real?`]
+    property gain : gmval { get; set; }          // master gain, default 0.2 (FluidSynth's: headroom for many voices)
+    [field, type_hint = `bool?`]
+    property reverb : gmval { get; set; }        // default true
+    [field, type_hint = `bool?`]
+    property chorus : gmval { get; set; }        // default true
+    [field, type_hint = `int32?`]
+    property cpu_cores : gmval { get; set; }     // threads for voice rendering, default 1
+}
+
+[global]
+class `[[FluidSynthStats]]` prototype Object
+{
+    [field] property sample_rate : int32 { get; set; }
+    [field] property buffer_frames : int32 { get; set; }
+    [field] property voices : int32 { get; set; }        // voices sounding now
+    [field] property polyphony : int32 { get; set; }
+    [field] property soundfonts : int32 { get; set; }
+    [field] property players : int32 { get; set; }
+    [field] property players_playing : int32 { get; set; }
+    [field] property dsp_load : real { get; set; }       // 0..1 of the audio block's time spent synthesizing
+    [field] property peak : real { get; set; }           // loudest output sample since the last get_stats (0..1+)
+    [field] property underruns : int32 { get; set; }
+    [field] property latency_ms : real { get; set; }
+    [field] property frames_rendered : real { get; set; }
+}
+
+[global]
+class `[[FluidSynthPreset]]` prototype Object
+{
+    [field] property bank : int32 { get; set; }
+    [field] property program : int32 { get; set; }
+    [field] property name : string { get; set; }
+}
+
+// What a channel plays now
+[global]
+class `[[FluidSynthChannelInfo]]` prototype Object
+{
+    [field] property soundfont : int32 { get; set; }  // 0 when no preset
+    [field] property bank : int32 { get; set; }
+    [field] property program : int32 { get; set; }
+    [field] property name : string { get; set; }      // preset name, "" when none
+}
+
+// Options for every fluidsynth_render_* call: every field is optional
+[global]
+class `[[FluidSynthRenderOptions]]` prototype Object
+{
+    [field, type_hint = `int32?`]
+    property sample_rate : gmval { get; set; }   // default 44100
+    [field, type_hint = `real?`]
+    property gain : gmval { get; set; }          // default: the live synth's gain
+    [field, type_hint = `bool?`]
+    property reverb : gmval { get; set; }        // default: as the live synth
+    [field, type_hint = `bool?`]
+    property chorus : gmval { get; set; }        // default: as the live synth
+    [field, type_hint = `real?`]
+    property tail_seconds : gmval { get; set; }  // silence-ish time rendered after the last note for reverb, default 1
+    [field, type_hint = `real?`]
+    property max_seconds : gmval { get; set; }   // hard cap, default 600
+    [field, type_hint = `int32?`]
+    property loops : gmval { get; set; }         // times a .mid plays, default 1
+    [field, type_hint = `bool?`]
+    property float_wav : gmval { get; set; }     // WAV files only: 32-bit float instead of 16-bit, default false
+}
+
+// Result of a render (sync return value, or the payload of the async callback)
+[global]
+class `[[FluidSynthRenderResult]]` prototype Object
+{
+    [field] property success : bool { get; set; }
+    [field] property error : int32 { get; set; }        // FluidSynthError
+    [field] property message : string { get; set; }
+    [field] property path : string { get; set; }        // WAV renders
+    [field] property frames : int32 { get; set; }       // stereo frames written
+    [field] property bytes : int32 { get; set; }        // bytes written to the buffer / data bytes of the WAV
+    [field] property sample_rate : int32 { get; set; }
+    [field] property seconds : real { get; set; }
+    [field] property peak : real { get; set; }          // loudest sample, 0..1 (0 = silent)
+    [field] property rms : real { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Engine
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Starts the synthesizer and opens the audio device. settings can be undefined
+[global, bind = typed_gml, type_hint = `FluidSynthError`]
+function fluidsynth_init([type_hint = `FluidSynthSettings?`] settings : gmval) : gmval;
+
+// Stops everything and frees every SoundFont and player (also called when the game ends)
+[global, finish_fn, bind = typed_gml]
+function fluidsynth_shutdown() : unit;
+
+[global, bind = typed_gml]
+function fluidsynth_is_initialized() : bool;
+
+// Text of the last error, "" when none
+[global, bind = typed_gml]
+function fluidsynth_last_error() : string;
+
+[global, bind = typed_gml]
+function fluidsynth_get_version() : string;
+
+[global, bind = typed_gml, type_hint = `FluidSynthStats`]
+function fluidsynth_get_stats() : gmval;
+
+// Output devices (index 0 .. count-1), usable in FluidSynthSettings.device
+[global, bind = typed_gml]
+function fluidsynth_device_count() : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_device_name(index : int32) : string;
+
+// Master gain (0..10, default 0.2). A render result whose peak is over 1.0 was clipped: lower the gain
+[global, bind = typed_gml]
+function fluidsynth_set_gain(gain : real) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_get_gain() : real;
+
+// Pauses the audio device (players and notes freeze, nothing is lost)
+[global, bind = typed_gml]
+function fluidsynth_set_paused(paused : bool) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_set_polyphony(voices : int32) : int32;
+
+// channel -1 = every channel
+[global, bind = typed_gml]
+function fluidsynth_set_interpolation(channel : int32, [type_hint = `FluidSynthInterpolation`] method : gmval) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SoundFonts (.sf2, .sf3, .dls). The newest loaded SoundFont is searched first for presets.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Loads a SoundFont file. Returns its handle (> 0) or a negative FluidSynthError.
+// reset_presets: every channel picks its preset again (from the stack, newest first)
+[global, bind = typed_gml]
+function fluidsynth_soundfont_load(path : string, reset_presets : bool) : int32;
+
+// Loads on a worker thread (big SoundFonts take a while). Returns Ok or an error at once; callback(handle) runs later
+// with the handle (> 0) or a negative FluidSynthError
+[global, bind = typed_gml]
+function fluidsynth_soundfont_load_async(path : string, reset_presets : bool, callback : func) : int32;
+
+// Loads a SoundFont from a buffer (e.g. buffer_load of an included file: works on Android, where included files are
+// not plain files). The bytes are copied: the buffer can be deleted after the call
+[global, bind = typed_gml]
+function fluidsynth_soundfont_load_buffer([type_hint = buffer] data, offset : int32, size : int32, reset_presets : bool) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_soundfont_unload(soundfont : int32, reset_presets : bool) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_soundfont_is_valid(soundfont : int32) : bool;
+
+// Name given at load time (the file name, or "buffer")
+[global, bind = typed_gml]
+function fluidsynth_soundfont_get_name(soundfont : int32) : string;
+
+[global, bind = typed_gml]
+function fluidsynth_soundfont_preset_count(soundfont : int32) : int32;
+
+// index 0 .. preset_count-1; undefined when out of range
+[global, bind = typed_gml, type_hint = `FluidSynthPreset?`]
+function fluidsynth_soundfont_get_preset(soundfont : int32, index : int32) : gmval;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Live playing (MIDI channel messages)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Picks bank + program of a SoundFont for a channel
+[global, bind = typed_gml]
+function fluidsynth_program_select(channel : int32, soundfont : int32, bank : int32, program : int32) : int32;
+
+// Standard MIDI program change / bank select (searches the SoundFont stack)
+[global, bind = typed_gml]
+function fluidsynth_program_change(channel : int32, program : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_bank_select(channel : int32, bank : int32) : int32;
+
+[global, bind = typed_gml, type_hint = `FluidSynthChannelInfo?`]
+function fluidsynth_channel_get_info(channel : int32) : gmval;
+
+[global, bind = typed_gml]
+function fluidsynth_note_on(channel : int32, key : int32, velocity : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_note_off(channel : int32, key : int32) : int32;
+
+// true while a key is held on a channel (live notes and the player's notes): for keyboards and visualizers
+[global, bind = typed_gml]
+function fluidsynth_key_is_down(channel : int32, key : int32) : bool;
+
+// Releases every note (they fade with their release). channel -1 = every channel
+[global, bind = typed_gml]
+function fluidsynth_all_notes_off(channel : int32) : int32;
+
+// Cuts every sound at once. channel -1 = every channel
+[global, bind = typed_gml]
+function fluidsynth_all_sounds_off(channel : int32) : int32;
+
+// Control change: 1 mod wheel, 7 volume, 10 pan, 11 expression, 64 sustain, 91 reverb send, 93 chorus send ...
+[global, bind = typed_gml]
+function fluidsynth_cc(channel : int32, controller : int32, value : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_get_cc(channel : int32, controller : int32) : int32;
+
+// 0..16383, 8192 = center
+[global, bind = typed_gml]
+function fluidsynth_pitch_bend(channel : int32, value : int32) : int32;
+
+// Pitch bend range in semitones (default 2)
+[global, bind = typed_gml]
+function fluidsynth_pitch_wheel_sens(channel : int32, semitones : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_channel_pressure(channel : int32, value : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_key_pressure(channel : int32, key : int32, value : int32) : int32;
+
+// Back to power-on state: notes off, controllers reset, programs reselected
+[global, bind = typed_gml]
+function fluidsynth_system_reset() : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Effects
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function fluidsynth_reverb_set_enabled(enabled : bool) : int32;
+
+// room_size 0..1, damping 0..1, width 0..100, level 0..1
+[global, bind = typed_gml]
+function fluidsynth_reverb_set(room_size : real, damping : real, width : real, level : real) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_chorus_set_enabled(enabled : bool) : int32;
+
+// voices 0..99, level 0..10, speed 0.1..5 Hz, depth 0..256 ms
+[global, bind = typed_gml]
+function fluidsynth_chorus_set(voices : int32, level : real, speed : real, depth : real, [type_hint = `FluidSynthChorusType`] type : gmval) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MIDI file player. Several players can exist; they share the synth's 16 channels.
+// Players advance with the audio, so they stop with fluidsynth_set_paused and never drift.
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function fluidsynth_player_load(path : string) : int32;
+
+// The bytes are copied: the buffer can be deleted after the call
+[global, bind = typed_gml]
+function fluidsynth_player_load_buffer([type_hint = buffer] data, offset : int32, size : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_destroy(player : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_is_valid(player : int32) : bool;
+
+// Starts or resumes
+[global, bind = typed_gml]
+function fluidsynth_player_play(player : int32) : int32;
+
+// Pauses at the current position (play resumes). Its notes are released
+[global, bind = typed_gml]
+function fluidsynth_player_stop(player : int32) : int32;
+
+[global, bind = typed_gml, type_hint = `FluidSynthPlayerState`]
+function fluidsynth_player_get_state(player : int32) : gmval;
+
+// Times the song plays: 1 = once (default), -1 = forever
+[global, bind = typed_gml]
+function fluidsynth_player_set_loop(player : int32, count : int32) : int32;
+
+// Speed multiplier of the song's own tempo: 1 = as written, 2 = twice as fast (0.01..100)
+[global, bind = typed_gml]
+function fluidsynth_player_set_tempo(player : int32, multiplier : real) : int32;
+
+// Forces a fixed tempo in beats per minute (ignores the song's tempo changes). 0 = back to the song's tempo
+[global, bind = typed_gml]
+function fluidsynth_player_set_bpm(player : int32, bpm : real) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_get_bpm(player : int32) : real;
+
+// Position in MIDI ticks (fluidsynth_player_get_division ticks per beat)
+[global, bind = typed_gml]
+function fluidsynth_player_seek(player : int32, tick : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_get_tick(player : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_get_total_ticks(player : int32) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_get_division(player : int32) : int32;
+
+// callback(player) runs each time the song reaches its end (after every loop; the state is Done after the last one,
+// about when its last notes are released). Replaces the previous callback;
+// fluidsynth_player_clear_end_callback removes it
+[global, bind = typed_gml]
+function fluidsynth_player_set_end_callback(player : int32, callback : func) : int32;
+
+[global, bind = typed_gml]
+function fluidsynth_player_clear_end_callback(player : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Offline rendering, with the SoundFonts loaded now (the live synth keeps playing; nothing is heard)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Renders a .mid file into a WAV file on a worker thread. Returns Ok or an error at once;
+// callback(result : FluidSynthRenderResult) runs later, exactly once
+[global, bind = typed_gml]
+function fluidsynth_render_midi_to_wav(midi_path : string, wav_path : string, [type_hint = `FluidSynthRenderOptions?`] options : gmval, callback : func) : int32;
+
+// Renders a .mid file into a buffer (stereo interleaved, at offset), stops when the buffer is full.
+// For a GameMaker buffer sound: audio_create_buffer_sound(buffer, buffer_s16, result.sample_rate, offset,
+// result.bytes, audio_stereo)
+[global, bind = typed_gml, type_hint = `FluidSynthRenderResult`]
+function fluidsynth_render_midi_to_buffer(midi_path : string, [type_hint = buffer] data, offset : int32, [type_hint = `FluidSynthSampleFormat`] format : gmval, [type_hint = `FluidSynthRenderOptions?`] options : gmval) : gmval;
+
+// Renders one note of a preset into a buffer: held for hold_seconds, then released until silent (or the buffer is
+// full). Handy for sound effects made from SoundFont instruments
+[global, bind = typed_gml, type_hint = `FluidSynthRenderResult`]
+function fluidsynth_render_note_to_buffer(bank : int32, program : int32, key : int32, velocity : int32, hold_seconds : real, [type_hint = buffer] data, offset : int32, [type_hint = `FluidSynthSampleFormat`] format : gmval, [type_hint = `FluidSynthRenderOptions?`] options : gmval) : gmval;

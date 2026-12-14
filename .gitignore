@@ -1,0 +1,6 @@
+# build trees
+.build/
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder (FluidSynth's prebuilt libraries stay in third_party/fluidsynth/lib)
