@@ -19,6 +19,9 @@ SRC="$(cd "${2:?fluidsynth source folder}" && pwd)"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/source/GMFluidSynth_gml/extensions/GMFluidSynth/source/third_party/fluidsynth/lib"
 WORK="$ROOT/.build/fluidsynth-$PLATFORM"
+# __FILE__ must not put the folders of the computer that builds into the library
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$SRC=fluidsynth -ffile-prefix-map=$ROOT=."
+export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$SRC=fluidsynth -ffile-prefix-map=$ROOT=."
 
 COMMON=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -Dosal=cpp11
   -Denable-libsndfile=OFF -Denable-aufile=OFF -Denable-dbus=OFF -Denable-jack=OFF -Denable-ladspa=OFF
