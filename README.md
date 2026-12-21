@@ -114,6 +114,11 @@ stb_vorbis inside. FluidSynth stays a separate **dynamic** framework (LGPL, see 
 `third_party/fluidsynth/lib/ios/fluidsynth.xcframework`. Add it to the game's Xcode project under *Frameworks,
 Libraries, and Embedded Content* with **Embed & Sign**. Not yet tested on a device.
 
+## Support
+
+GMFluidSynth is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licences
 
 - GMFluidSynth: free to use, also in games you sell. Your game's credits must say "Uses GMFluidSynth by Kaguva Games". See [LICENSE](LICENSE).
