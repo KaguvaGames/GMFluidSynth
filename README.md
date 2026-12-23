@@ -16,8 +16,8 @@ The MIDI keyboard / port side (RtMidi) is a separate extension: GMRtMidi.
 |---|---|
 | Windows x64 | Built and verified: the demo's autotest passes (76/76) on a Windows 10 PC, with real audio output. |
 | macOS (arm64 + x86_64) | Built and verified: the autotest passes (76/76) on a Mac mini (Apple silicon), real audio output. |
-| iOS (device, simulator) | Built (`GMFluidSynth.xcframework` + `fluidsynth.xcframework`). The autotest passes (76/76) on an iPhone 13, out loud through its speaker with no audio underruns (2026-12-12 and 2026-12-23). How it sounded to a listener: not reported yet. See *iOS* below. |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | Built (NDK r27c, API 21+, 16 KB page aligned). The autotest passes (76/76) on a Pixel 9 (2026-12-23), out loud through AAudio's low-latency stream, with no audio underruns. How it sounded to a listener: not reported yet. Not run on 32-bit ARM or x86_64 devices. |
+| iOS (device, simulator) | Built (`GMFluidSynth.xcframework` + `fluidsynth.xcframework`). The autotest passes (76/76) on an iPhone 13, out loud through its speaker with no audio underruns (2026-12-12 and 2026-12-23). A person listened (2026-12-23): "clean". See *iOS* below. |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | Built (NDK r27c, API 21+, 16 KB page aligned). The autotest passes (76/76) on a Pixel 9 (2026-12-23), out loud through AAudio's low-latency stream, with no audio underruns. A person listened (2026-12-23): "clean". Not run on 32-bit ARM or x86_64 devices. |
 | Linux x64 | Built on Ubuntu 22.04 (needs glibc 2.34+) and the autotest passes (76/76) on an Ubuntu 24.04 VM (2026-12-11). The VM has no sound card: output went to PulseAudio's dummy device, not heard on real speakers. |
 
 ## How the audio gets out
