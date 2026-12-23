@@ -28,6 +28,7 @@ if (global.fs_autotest && --autotest_timer <= 0)
     else
     {
         fs_autotest_log($"done pass={global.fs_pass} fail={global.fs_fail}");
+        global.fs_autotest = false;   // game_end() does not close an iOS app: report once, then stay as the demo
         game_end();
     }
 }
