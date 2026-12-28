@@ -1,4 +1,4 @@
-fs_draw_header("4. SoundFonts", "Click a SoundFont, then a preset to hear it on channel 0.  Wheel: scroll.  The newest SoundFont is searched first.");
+fs_draw_header("6. SoundFonts", "Click a SoundFont, then a preset to hear it on channel 0.  Wheel: scroll.  The newest SoundFont is searched first.");
 var _w = display_get_gui_width();
 var _list = all_soundfonts();
 

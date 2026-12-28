@@ -1,4 +1,4 @@
-fs_draw_header("3. Reverb & chorus", "Space: start / stop the arpeggio.  The effects are global; each channel sends to them with CC 91 / CC 93.");
+fs_draw_header("5. Reverb & chorus", "Space: start / stop the arpeggio.  The effects are global; each channel sends to them with CC 91 / CC 93.");
 var _w = display_get_gui_width();
 
 // Reverb

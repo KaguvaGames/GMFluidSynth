@@ -18,17 +18,20 @@ cd "$WORK"
     "--cache=$WORK/cache" "--temp=$WORK/temp" "--of=$BIN/game.ios" "--tf=$BIN/game.zip" -r=VM -- mac PackageZip > "$OUT/igor.log" 2>&1
 DATA="$BIN/assets/game.ios"
 if [ ! -f "$DATA" ]; then echo "COMPILE FAILED"; grep -E "Error|error" "$OUT/igor.log" | head -30; tail -15 "$OUT/igor.log"; exit 1; fi
+if grep -q "Error : " "$OUT/igor.log"; then echo "COMPILE FAILED"; grep "Error : " "$OUT/igor.log" | sort -u | head -30; exit 1; fi
 echo "build ok"
 ls "$BIN" | grep -i dylib | sed 's/^/  bin: /'
 # The runner needs the data beside the build's other files (options.ini, the extension's dylibs)
 cp "$DATA" "$BIN/game.ios"; DATA="$BIN/game.ios"
 SAVE="$HOME/Library/Application Support/com.yoyogames.macyoyorunner"
 rm -f "$SAVE"/gmfluidsynth_autotest_*
-open -n -a "$RT/mac/YoYo Runner.app" --args -game "$DATA" -gmfs_autotest
+rm -f "$OUT/runner.log"
+open -n -a "$RT/mac/YoYo Runner.app" --stdout "$OUT/runner.log" --stderr "$OUT/runner.log" --args -game "$DATA" -gmfs_autotest
 sleep 3
 SECS=0
-while pgrep -f "game $DATA" > /dev/null && [ $SECS -lt 180 ]; do sleep 1; SECS=$((SECS + 1)); done
+while pgrep -f "game $DATA" > /dev/null && [ $SECS -lt 240 ]; do sleep 1; SECS=$((SECS + 1)); done
 if pgrep -f "game $DATA" > /dev/null; then pkill -f "game $DATA"; echo "TIMEOUT"; fi
+grep -A12 "ERROR" "$OUT/runner.log" | head -30
 cp "$SAVE"/gmfluidsynth_autotest_* "$OUT/" 2>/dev/null
 if [ -f "$OUT/gmfluidsynth_autotest_log.txt" ]; then cat "$OUT/gmfluidsynth_autotest_log.txt"
 else echo "NO gmfluidsynth_autotest_log.txt (did the runner start? is someone logged in?)"; fi

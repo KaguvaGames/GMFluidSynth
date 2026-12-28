@@ -24,6 +24,7 @@ all_soundfonts = function()
     var _a = [];
     if (fluidsynth_soundfont_is_valid(global.fs_sf3)) array_push(_a, global.fs_sf3);
     if (fluidsynth_soundfont_is_valid(global.fs_sf2)) array_push(_a, global.fs_sf2);
+    if (fs_orchestra_ready() && fluidsynth_soundfont_is_valid(global.fs_orchestra)) array_push(_a, global.fs_orchestra);
     for (var _i = 0; _i < array_length(extra); _i++) if (fluidsynth_soundfont_is_valid(extra[_i])) array_push(_a, extra[_i]);
     return _a;
 };

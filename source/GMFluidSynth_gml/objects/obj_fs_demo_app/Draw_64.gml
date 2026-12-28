@@ -1,3 +1,4 @@
+if (global.fs_show != "") exit;
 // Footer: synth stats + the last error
 var _w = display_get_gui_width(), _h = display_get_gui_height();
 draw_set_colour(c_black);

@@ -35,6 +35,9 @@ function fs_demo_load_soundfont_buffer(_name, _reset_presets = true)
     return _h;
 }
 
+/// The SoundFont with the real instruments: it loads in the background when the demo starts
+function fs_orchestra_ready() { return global.fs_orchestra > 0; }
+
 /// Creates a player from an included .mid file (through a buffer). Returns the handle or < 0
 function fs_demo_load_player_buffer(_name)
 {

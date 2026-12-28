@@ -5,6 +5,7 @@ global.fs_last_message = "";
 global.fs_ok = false;
 global.fs_sf2 = -1;
 global.fs_sf3 = -1;
+global.fs_orchestra = -1;       // real instruments: a grand piano, strings, an organ...
 global.fs_pass = 0;
 global.fs_fail = 0;
 sf3_peak = 0;
@@ -14,6 +15,9 @@ sf3_peak = 0;
 // command-line flag -gmfs_autotest does the same.
 global.fs_autotest = environment_get_variable("GMFS_AUTOTEST") != "" || string_pos("-gmfs_autotest", parameter_string(1) + parameter_string(2) + parameter_string(3)) > 0;
 if (global.fs_autotest && file_exists(game_save_id + "gmfluidsynth_autotest_log.txt")) file_delete(game_save_id + "gmfluidsynth_autotest_log.txt");
+
+// GMFS_SHOW=band or GMFS_SHOW=piano makes the film of that page
+global.fs_show = environment_get_variable("GMFS_SHOW");
 
 // Before fluidsynth_init every call fails cleanly
 fs_test("note_on before init returns NotInitialized", fluidsynth_note_on(0, 60, 100) == FluidSynthError.NotInitialized);
@@ -63,6 +67,16 @@ if (_r == FluidSynthError.Ok)
                 $"sf2 peak={_res.peak} sf3 peak={sf3_peak}");
         buffer_delete(_b);
     }
+
+    // The orchestra is 19 MB: it loads in the background, on top of the others (the newest one is asked first)
+    var _path = fs_demo_datafile_path("fs_demo_orchestra.sf3");
+    if (global.fs_autotest || global.fs_show != "")
+    {
+        var _t0 = get_timer();
+        global.fs_orchestra = fs_check(fluidsynth_soundfont_load(_path, true), "load the orchestra");
+        fs_test("load the orchestra (.sf3 from a file)", global.fs_orchestra > 0, $"{(get_timer() - _t0) / 1000} ms");
+    }
+    else fs_check(fluidsynth_soundfont_load_async(_path, true, function(_handle) { global.fs_orchestra = fs_check(_handle, "load the orchestra"); }), "soundfont_load_async");
 }
 else
 {
@@ -72,7 +86,8 @@ else
 stats = undefined;
 stats_timer = 0;
 
-autotest_rooms = [rm_fs_keyboard, rm_fs_player, rm_fs_effects, rm_fs_soundfonts, rm_fs_render];
-autotest_frames = [150, 420, 150, 150, 300];
+autotest_rooms = [rm_fs_band, rm_fs_piano, rm_fs_keyboard, rm_fs_player, rm_fs_effects, rm_fs_soundfonts, rm_fs_render];
+autotest_frames = [230, 230, 150, 420, 150, 150, 300];
 autotest_index = -1;
 autotest_timer = 30;
+if (global.fs_show != "") room_goto(global.fs_show == "piano" ? rm_fs_piano : rm_fs_band);

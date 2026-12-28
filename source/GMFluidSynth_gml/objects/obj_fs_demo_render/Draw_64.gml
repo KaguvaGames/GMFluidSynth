@@ -1,4 +1,4 @@
-fs_draw_header("5. Render", "Offline renders use the loaded SoundFonts on a separate synth: nothing is heard until you play the result.");
+fs_draw_header("7. Render", "Offline renders use the loaded SoundFonts on a separate synth: nothing is heard until you play the result.");
 var _w = display_get_gui_width();
 
 fs_ui_panel(24, 76, _w - 48, 210);

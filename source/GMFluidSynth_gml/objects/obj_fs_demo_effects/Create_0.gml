@@ -1,6 +1,7 @@
 /// Reverb & chorus: the built-in effects on a looping arpeggio (live notes on channel 4)
 channel = 4;
-fs_check(fluidsynth_program_select(channel, global.fs_sf2 > 0 ? global.fs_sf2 : global.fs_sf3, 0, 119), "program_select");   // Delicate Bells
+if (fs_orchestra_ready()) fs_check(fluidsynth_program_select(channel, global.fs_orchestra, 0, 46), "program_select");   // a harp
+else fs_check(fluidsynth_program_select(channel, global.fs_sf2 > 0 ? global.fs_sf2 : global.fs_sf3, 0, 119), "program_select");   // Delicate Bells
 fluidsynth_cc(channel, 91, 127);   // full reverb send for this channel
 fluidsynth_cc(channel, 93, 100);   // chorus send
 

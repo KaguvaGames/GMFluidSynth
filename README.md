@@ -2,6 +2,8 @@
 
 SoundFont music and sound for GameMaker, built on [FluidSynth](https://www.fluidsynth.org/) 2.6.3.
 
+![Fantaisie-Impromptu on the concert grand of the demo: the notes fall as light and the keys go down as they sound](docs/pictures/piano.jpg)
+
 - Load `.sf2` and `.sf3` SoundFonts, from a file (also in the background) or from a buffer.
 - Play notes live: program and bank select, controllers, pitch bend, pressure, all-notes-off.
 - Play `.mid` files: play, stop, loop N times or forever, tempo multiplier or a fixed BPM, seek, position, and a
@@ -14,11 +16,14 @@ The MIDI keyboard / port side (RtMidi) is a separate extension: GMRtMidi.
 
 | Platform | Status |
 |---|---|
-| Windows x64 | Built and verified: the demo's autotest passes (76/76) on a Windows 10 PC, with real audio output. |
-| macOS (arm64 + x86_64) | Built and verified: the autotest passes (76/76) on a Mac mini (Apple silicon), real audio output. |
+| Windows x64 | Built and verified: the demo's autotest passes (93/93) on a Windows 10 PC (2026-12-28), with real audio output. |
+| macOS (arm64 + x86_64) | Built and verified: the autotest passes (93/93) on a Mac mini (Apple silicon, 2026-12-28), real audio output. |
 | iOS (device, simulator) | Built (`GMFluidSynth.xcframework` + `fluidsynth.xcframework`). The autotest passes (76/76) on an iPhone 13, out loud through its speaker with no audio underruns (2026-12-12 and 2026-12-23). A person listened (2026-12-23): "clean". See *iOS* below. |
 | Android (arm64-v8a, armeabi-v7a, x86_64) | Built (NDK r27c, API 21+, 16 KB page aligned). The autotest passes (76/76) on a Pixel 9 (2026-12-23), out loud through AAudio's low-latency stream, with no audio underruns. A person listened (2026-12-23): "clean". Not run on 32-bit ARM or x86_64 devices. |
 | Linux x64 | Built on Ubuntu 22.04 (needs glibc 2.34+) and the autotest passes (76/76) on an Ubuntu 24.04 VM (2026-12-11). The VM has no sound card: output went to PulseAudio's dummy device, not heard on real speakers. |
+
+The two new pages of the demo, *The band* and *Concert grand*, and their 17 checks came on 2026-12-28 and ran on Windows and macOS only.
+The extension itself did not change.
 
 ## When to use it
 
@@ -65,9 +70,22 @@ fluidsynth_player_play(_song);
 Every function returns `FluidSynthError.Ok` (0) or a negative error; `fluidsynth_last_error()` says what went wrong.
 Call `fluidsynth_shutdown()` before the game ends (the extension also calls it as its final function).
 
-The full API, with every argument, is in `docs/` and in the JSDoc of `scripts/GMFluidSynth_API`. The demo project
-(`source/GMFluidSynth_gml/GMFluidSynth.yyp`) has one room per feature: keyboard, MIDI player, effects, SoundFonts
-and rendering.
+The full API, with every argument, is in `docs/` and in the JSDoc of `scripts/GMFluidSynth_API`.
+
+## The demo
+
+`source/GMFluidSynth_gml/GMFluidSynth.yyp`:
+
+- **The band:** five tin robots play *In the Hall of the Mountain King* live from a MIDI file of 9 KB. Tap a robot to silence it, give it another
+  instrument, or change the tempo. The game reads the file too, so every hand arrives in time.
+- **Concert grand:** Chopin's *Fantaisie-Impromptu*, Debussy's *Clair de lune* and Joplin's *Maple Leaf Rag* on a sampled grand piano with 88 keys.
+  The notes fall as light. Play along with a finger or the keys A to K, change the speed, jump anywhere.
+- **Keyboard, MIDI player, Reverb & chorus, SoundFonts, Render:** one page for each part of the API.
+
+![Five tin robots play a MIDI file: bass, strings, drums, xylophone and organ](docs/pictures/band.jpg)
+
+The real instruments are in `fs_demo_orchestra.sf3` (19 MB), 13 instruments cut from MuseScore General with `tools/make_demo_soundfont.py`. Once loaded
+they take about 126 MB of memory. For a phone game, cut a smaller SoundFont with only the instruments that you play.
 
 ## Notes and pitfalls
 
@@ -77,6 +95,8 @@ and rendering.
   (`audio_create_buffer_sound`) or copies nothing (`buffer_copy`).
 - **Gain:** the default master gain is 0.2, FluidSynth's own default, which leaves headroom for many voices. A render
   result whose `peak` is over 1.0 was clipped: lower the gain or the song's volumes.
+- **Starting in the middle of a song:** call `fluidsynth_player_seek` before `fluidsynth_player_play`. Straight after loading, stopping or
+  another seek, a seek of a *playing* song is refused with `FluidSynthError.Busy` until the next block of sound (about 12 ms).
 - **Players and channels:** all players and live notes share one synth with 16 MIDI channels. A song stopped or
   destroyed releases the notes on the channels it played; give each song and your live notes their own channels.
 - **End of a song:** the end callback runs when the song's last event plays, after every loop, and the state is
@@ -147,4 +167,10 @@ on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices
 - **Demo SoundFont:** *Vintage Dreams Waves v2.0* by Ian Wilson, freeware, redistributable unaltered with its notice
   (`datafiles/VintageDreamsWaves-v2_COPYRIGHT.txt`). The `.sf3` is the FluidSynth project's conversion, which Ian
   Wilson explicitly allowed (in the same notice). Both are the files from FluidSynth's repository, unchanged.
-- **Demo MIDI files** (`fs_demo_song.mid`, `fs_demo_jingle.mid`) are original, generated by `tools/make_demo_midi.py`.
+- **Demo orchestra:** `datafiles/fs_demo_orchestra.sf3` is a part of *MuseScore General* 0.2 (MIT). If you ship it, ship
+  `datafiles/fs_demo_orchestra_LICENSE.txt` too: it names everybody who made the samples.
+- **Demo MIDI files:** `fs_demo_song.mid` and `fs_demo_jingle.mid` are original, and `fs_demo_band.mid` is our own arrangement of Edvard Grieg's *In the
+  Hall of the Mountain King* (public domain), all made by `tools/make_demo_midi.py`. The piano pieces (`fs_piano_*.mid`, public domain) come from the
+  [Mutopia Project](https://www.mutopiaproject.org/), typeset by Keith OHara (*Clair de lune*), Guy D. Lederfein (*Fantaisie-Impromptu*) and Chris Sawer
+  (*Maple Leaf Rag*); `tools/make_piano_midi.py` added the loudness, the pedal and the small changes of speed.
+- **Demo font:** Noto Sans (SIL Open Font License, `datafiles/ofl-notosans.txt`).

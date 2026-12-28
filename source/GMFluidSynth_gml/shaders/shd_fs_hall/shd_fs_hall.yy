@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_fs_hall",
+  "name":"shd_fs_hall",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

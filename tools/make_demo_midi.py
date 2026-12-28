@@ -4,8 +4,12 @@
 
 Outputs into source/GMFluidSynth_gml/datafiles:
   fs_demo_song.mid    ~35 s, 5 channels: lead (0), pad (1), bass (2), bells (3), drums (9, TR-808 kit)
+  fs_demo_band.mid    ~40 s, "In the Hall of the Mountain King" for five tin robots: strings (0), organ (1), bass (2),
+                      xylophone (3), drums (9). Edvard Grieg wrote it in 1875 (he died in 1907: public domain); this
+                      arrangement is ours. It gets faster in every bar: tempo events in the file
   fs_demo_jingle.mid  ~2 s, one channel: used by the player end-callback test
-Programs match VintageDreamsWaves-v2 (the demo SoundFont), but any General MIDI SoundFont works.
+The song and the jingle are made for VintageDreamsWaves-v2 (synthesizers), the band for fs_demo_orchestra (General MIDI numbers).
+The piano pieces come from tools/make_piano_midi.py.
 """
 import os
 import struct
@@ -103,6 +107,114 @@ def song():
     write("fs_demo_song.mid", [meta, lead, pad, bass, bells, drums])
 
 
+def band():
+    """The tune in steps above B: (eighth in the phrase, step, eighths long). One phrase is 4 bars of 8 eighths."""
+    first = [(0, 0, 1), (1, 2, 1), (2, 3, 1), (3, 5, 1), (4, 7, 1), (5, 3, 1), (6, 7, 2),
+             (8, 6, 1), (9, 2, 1), (10, 6, 2), (12, 5, 1), (13, 1, 1), (14, 5, 2),
+             (16, 0, 1), (17, 2, 1), (18, 3, 1), (19, 5, 1), (20, 7, 1), (21, 3, 1), (22, 7, 1), (23, 12, 1),
+             (24, 10, 1), (25, 7, 1), (26, 3, 1), (27, 7, 1), (28, 10, 4)]
+    second = [(0, 7, 1), (1, 9, 1), (2, 11, 1), (3, 12, 1), (4, 14, 1), (5, 11, 1), (6, 14, 2),
+              (8, 15, 1), (9, 11, 1), (10, 15, 2), (12, 14, 1), (13, 11, 1), (14, 14, 2),
+              (16, 7, 1), (17, 9, 1), (18, 11, 1), (19, 12, 1), (20, 14, 1), (21, 11, 1), (22, 14, 2),
+              (24, 15, 1), (25, 11, 1), (26, 15, 2), (28, 14, 4)]
+    e = PPQ // 2
+    bar = PPQ * 4
+    strings = setup(0, 48, volume=BAND[0], pan=44, reverb=60)
+    organ = setup(1, 19, volume=BAND[1], pan=84, reverb=70)
+    bass = setup(2, 32, volume=BAND[2], pan=36, reverb=25)
+    xylo = setup(3, 13, volume=BAND[3], pan=92, reverb=45)
+    drums = setup(9, 0, volume=BAND[4], reverb=25)       # channel 9 always plays drums
+
+    def tune(ch, at, phrase, base, vel, short=0.7):
+        out = []
+        for i, step, n in phrase:
+            out += note(ch, base + step, at + i * e, int(n * e * short), vel + (10 if i % 4 == 0 else 0))
+        return out
+
+    def beats(at, bars, root, vel):          # the bass walks: root, fifth
+        out = []
+        for i in range(bars * 4):
+            out += note(2, root + (7 if i % 2 else 0), at + i * PPQ, PPQ // 2, vel)
+        return out
+
+    def chords(at, bars, keys, vel, off=True):
+        out = []
+        for i in range(bars * 4):
+            for k in keys:
+                out += note(1, k, at + i * PPQ + (e if off else 0), e // 2, vel)
+        return out
+
+    bm, fs = [59, 62, 66], [58, 61, 66]
+    # 1: the bass alone, then the xylophone answers
+    bass += tune(2, 0, first, 47, 92)
+    drums += [x for i in range(8) for x in note(9, 42, (2 * bar) + i * PPQ, 60, 105)]
+    t = 4 * bar
+    xylo += tune(3, t, second, 59, 88)
+    bass += beats(t, 4, 42, 78)
+    drums += [x for i in range(16) for x in note(9, 42, t + i * PPQ + (e if i % 2 else 0), 60, 115)]
+    # 2: strings with the xylophone above, the organ breathes between the beats
+    for part, phrase, root, keys in ((0, first, 47, bm), (1, second, 42, fs)):
+        t = (8 + part * 4) * bar
+        strings += tune(0, t, phrase, 59, 84, 0.8)
+        xylo += tune(3, t, phrase, 71, 80)
+        bass += beats(t, 4, root, 90)
+        organ += chords(t, 4, keys, 62)
+        for i in range(16):
+            drums += note(9, 36 if i % 2 == 0 else 38, t + i * PPQ, 60, 112 if i % 2 == 0 else 96)
+            drums += note(9, 42, t + i * PPQ + e, 60, 112)
+    # 3: everybody
+    for part, phrase, root, keys in ((0, first, 47, bm), (1, second, 42, fs)):
+        t = (16 + part * 4) * bar
+        drums += note(9, 49, t, 200, 110)
+        for i, step, n in phrase:            # the bow goes to and fro on every note
+            for k in range(n * 2):
+                strings += note(0, 71 + step, t + i * e + k * e // 2, e // 2 - 20, 92)
+        xylo += tune(3, t, phrase, 71, 100)
+        organ += tune(1, t, phrase, 47, 88, 0.9) + chords(t, 4, keys, 74)
+        bass += [x for i in range(32) for x in note(2, root + (12 if i % 2 else 0), t + i * e, e - 40, 98)]
+        for i in range(16):
+            drums += note(9, 36, t + i * PPQ, 60, 110)
+            drums += note(9, 42, t + i * PPQ + e, 60, 120)
+            if i % 2:
+                drums += note(9, 38, t + i * PPQ, 60, 112)
+        for i in range(4):
+            drums += note(9, 38, t + 3 * bar + 3 * PPQ + i * e // 2, 60, 80 + i * 10)
+
+    # the end: blows, a run up the scale, the last blow
+    def blow(at, length, vel):
+        out = []
+        for ch, keys in ((0, [71, 74, 78, 83]), (1, [47, 59, 62, 66, 71]), (2, [35, 47]), (3, [83, 86, 90])):
+            for k in keys:
+                out += note(ch, k, at, length, vel)
+        for k in (36, 38, 49):
+            out += note(9, k, at, 60, 120)
+        return out
+
+    last = []
+    t = 24 * bar
+    for b in (0, 1):
+        last += blow(t + b * bar, e, 112) + blow(t + b * bar + e, e, 100)
+        for i in range(8):
+            last += note(9, 38, t + b * bar + 2 * PPQ + i * e // 2, 60, 60 + i * 7)
+            last += note(3, 71 + [0, 2, 3, 5, 6, 7, 10, 11][i] + 5 * b, t + b * bar + 2 * PPQ + i * e // 2, e // 2 - 20, 100)
+    t += 2 * bar
+    scale = [0, 2, 3, 5, 7, 8, 11, 12, 14, 15, 17, 19, 20, 23, 24, 24]
+    for i, k in enumerate(scale):
+        last += note(3, 71 + k, t + i * e // 2, e // 2 - 20, 90 + i) + note(0, 59 + k, t + i * e // 2, e // 2 - 20, 90 + i)
+        last += note(9, 38, t + i * e // 2, 60, 50 + i * 4)
+    last += blow(t + bar, PPQ * 3, 118)
+    for ev in last:
+        {0: strings, 1: organ, 2: bass, 3: xylo, 9: drums}[ev[1][0] & 15].append(ev)
+    meta = [(0, b"\xFF\x03\x0DMountain King")]
+    for i in range(27 * 2):                  # a little faster every half bar, much faster at the end
+        meta.append(tempo_event(i * bar // 2, 112 * (232 / 112) ** min(1, i / 48)))
+    meta.append((28 * bar, b"\xFF\x06\x03end"))
+    write("fs_demo_band.mid", [meta, strings, organ, bass, xylo, drums])
+
+
+BAND = [124, 104, 84, 127, 90]          # the volumes of strings, organ, bass, xylophone and drums
+
+
 def jingle():
     meta = [tempo_event(0, 140)]
     ev = setup(0, 0, volume=80, reverb=40)   # preset 0 of Vintage Dreams is hot: leave headroom
@@ -115,4 +227,5 @@ def jingle():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     song()
+    band()
     jingle()

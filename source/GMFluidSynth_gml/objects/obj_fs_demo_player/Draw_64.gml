@@ -1,4 +1,4 @@
-fs_draw_header("2. MIDI player", "Space: play / stop.  Click the bar to seek.  An original demo song (tools/make_demo_midi.py).");
+fs_draw_header("4. MIDI player", "Space: play / stop.  Click the bar to seek.  The pianos show fluidsynth_key_is_down().");
 var _w = display_get_gui_width();
 if (player <= 0) { fs_ui_text(24, 90, "No player: " + global.fs_last_message, c_red); exit; }
 
@@ -17,6 +17,8 @@ if (fs_ui_button(300, 92, 140, 44, looping ? "Loop: forever" : "Loop: once", loo
 }
 var _nt = fs_ui_slider(470, 92, 260, "Tempo x", tempo, 0.25, 3, 2);
 if (_nt != tempo) { tempo = _nt; fluidsynth_player_set_tempo(player, tempo); }
+
+for (var _i = 0; _i < 2; _i++) if (fs_ui_button(_w - 330 + _i * 146, 176, 138, 38, songs[_i][0], _i == song) && _i != song) open_song(_i);
 
 var _names = ["Ready", "Playing", "Stopping", "Done"];
 fs_ui_text(770, 92, $"State: {_names[_state]}   BPM: {round(fluidsynth_player_get_bpm(player))}   End callbacks: {end_count}", FS_COL_TEXT);

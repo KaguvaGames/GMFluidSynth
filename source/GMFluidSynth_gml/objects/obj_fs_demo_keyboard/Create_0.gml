@@ -1,6 +1,6 @@
 /// Keyboard: play the SoundFont live on channel 0
 channel = 0;
-soundfont = global.fs_sf2 > 0 ? global.fs_sf2 : global.fs_sf3;
+soundfont = fs_orchestra_ready() && !global.fs_autotest ? global.fs_orchestra : (global.fs_sf2 > 0 ? global.fs_sf2 : global.fs_sf3);
 preset_index = 0;
 preset_count = soundfont > 0 ? fluidsynth_soundfont_preset_count(soundfont) : 0;
 velocity = 100;
@@ -25,10 +25,10 @@ select_preset = function(_index)
     // Bank 128 holds the drum kits
     fs_check(fluidsynth_program_select(channel, soundfont, _p.bank, _p.program), "program_select");
 };
-// Start on a pad-like sound
+// Start on the grand piano, or on a pad-like sound of the synthesizers
 for (var _i = 0; _i < preset_count; _i++)
 {
     var _p = fluidsynth_soundfont_get_preset(soundfont, _i);
-    if (_p.bank == 0 && _p.program == 90) { preset_index = _i; break; }
+    if (_p.bank == 0 && _p.program == (soundfont == global.fs_orchestra ? 0 : 90)) { preset_index = _i; break; }
 }
 select_preset(preset_index);
