@@ -14,7 +14,7 @@ draw_rectangle(0, _y - 62, _w, _h - 30, false);
 draw_set_alpha(1);
 var _playing = fluidsynth_player_get_state(player) == FluidSynthPlayerState.Playing;
 if (fs_ui_button(20, _y, 90, 46, _playing ? "Pause" : "Play", _playing) && now >= 0) { if (_playing) fluidsynth_player_stop(player); else fluidsynth_player_play(player); }
-for (var _i = 0; _i < array_length(pieces); _i++) if (fs_ui_button(20 + _i * 230, _y - 54, 220, 46, pieces[_i].title, _i == piece) && _i != piece) open_piece(_i);
+for (var _i = 0; _i < array_length(pieces); _i++) if (fs_ui_button(20 + _i * 230, _y - 54, 220, 46, string_replace(pieces[_i].title, "É", "E"), _i == piece) && _i != piece) open_piece(_i);
 // how far it is: tap to go there
 var _x = 130, _long = _w - 290 - _x - 30;
 draw_set_colour(FS_COL_BTN);
