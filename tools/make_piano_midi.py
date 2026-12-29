@@ -1,10 +1,12 @@
-"""Plays three piano pieces like a person would, and writes them as the demo's MIDI files.
+"""Plays five piano pieces like a person would, and writes them as the demo's MIDI files.
 
     python tools/make_piano_midi.py
 
-The notes come from Mutopia (tools/assets/mutopia, https://www.mutopiaproject.org, all three marked public domain there):
+The notes come from Mutopia (tools/assets/mutopia, https://www.mutopiaproject.org, all marked public domain there):
   debussy_Ste_Bergamesq_Clair.mid   Claude Debussy (1862-1918), Clair de lune. Typeset by Keith OHara
   chopin_fantaisie-impromptu.mid    Frederic Chopin (1810-1849), Fantaisie-Impromptu, op. 66. Typeset by Guy D. Lederfein
+  chopin_op-10-12.mid               Frederic Chopin, Etude op. 10 no. 12, "Revolutionary". Typeset by Roland Goretzki
+  mozart_KV331_3_RondoAllaTurca.mid Wolfgang Amadeus Mozart (1756-1791), Rondo alla turca from the sonata KV 331
   maple.mid                         Scott Joplin (1868-1917), Maple Leaf Rag. Typeset by Chris Sawer
 In those files every note is equally loud and exactly on the beat. This script adds what a pianist does: how loud each note is (the tune above
 the rest, phrases that rise and fall), a tempo that breathes, chords that are not struck all at once, and the pedal.
@@ -202,3 +204,39 @@ play("fs_piano_maple.mid", "maple.mid", "Maple Leaf Rag", 2.0,
      tempo=[(1, 96), (17, 98), (80, 98), (81, 96), (113, 100), (142, 100), (145, 84)],
      loud=[(1, 84), (5, 78), (7, 66), (9, 92), (16.9, 88), (17, 80), (23, 68), (25, 90), (33, 72), (48.9, 80), (49, 78), (64.9, 90), (65, 82), (73, 92), (81, 88), (112, 92), (113, 86), (129, 94), (145, 100)],
      phrase=4, breath=0.012, touch=rag, tune=10, pedal=lambda b: (), slow_ends=[(145, 0.15)], roll=0.003)
+
+
+# ---------------------------------------------------------------- The "Revolutionary" Etude: 84 bars of 4/4. The left hand never rests
+def revolution(place, length, key, hand, b, i, n):
+    beat = place % 1.0
+    if hand == 1:                                   # runs: the first of each four carries them
+        lead = 5 if place % 2 < 0.05 else (0 if beat < 0.05 else -8)
+        return lead + (2 if n > 1 else 0), 1.0
+    if length < 0.3:                                # the short chord before the long one
+        return -7, 0.75
+    return (7 if length >= 1 else 1), (0.95 if length > 0.4 else 0.8)
+
+
+play("fs_piano_revolution.mid", "chopin_op-10-12.mid", "Revolutionary Etude", 4.0,
+     tempo=[(1, 150), (3, 158), (9, 164), (10, 156), (25, 162), (37, 168), (41, 152), (43, 160), (50, 158), (65, 166), (73, 156), (77, 138), (81, 120), (81.5, 164), (83, 150), (84, 96), (85, 70)],
+     loud=[(1, 108), (1.6, 92), (3, 106), (5, 96), (7, 104), (9, 92), (10, 88), (13, 94), (15, 80), (18, 96), (21, 92), (27, 104), (29, 96), (33, 90), (37, 108), (41, 106), (45, 98), (49, 88), (53, 92), (57, 98), (61, 104),
+           (65, 106), (71, 96), (75, 78), (78, 58), (80.9, 50), (81, 110), (83, 116), (85, 116)],
+     phrase=2, breath=0.035, touch=revolution, tune=8, pedal=lambda b: (0, 1, 2, 3) if b not in (9, 41, 81) else (0, 2), slow_ends=[(41, 0.10), (81, 0.15)], roll=0.004)
+
+
+# ---------------------------------------------------------------- Rondo alla turca: 127 bars of 2/4 that begin with half a bar
+def turkish(place, length, key, hand, b, i, n):
+    strong = abs(place - 1.0) < 0.05                # the file begins with the four notes before the first bar
+    big = 25 <= b < 33 or 57 <= b < 65 or b >= 89   # the band with its drums
+    if hand == 1:
+        return (7 if strong else -8) + (4 if big else 0), 0.62 if length >= 0.45 else 0.9
+    if n > 1 or length >= 0.45:
+        return (5 if strong else 0), 0.72
+    return (4 if strong else (-3 if place % 0.5 < 0.05 else -6)), 0.92
+
+
+play("fs_piano_turca.mid", "mozart_KV331_3_RondoAllaTurca.mid", "Rondo alla turca", 2.0,
+     tempo=[(1, 134), (25, 138), (33, 140), (57, 138), (65, 136), (89, 142), (97, 144), (122, 146), (126, 132), (129, 110)],
+     loud=[(1, 66), (6, 78), (9, 70), (17, 66), (22, 76), (25, 74), (25.4, 100), (33, 98), (33.4, 68), (41, 82), (49, 70), (57, 74), (57.4, 100), (65, 98), (65.4, 66), (73, 76), (81, 66), (88, 78), (89.4, 104), (97, 104), (105, 92), (110, 80),
+           (117, 98), (124, 110), (129, 114)],
+     phrase=4, breath=0.012, touch=turkish, tune=9, pedal=lambda b: (1,) if 25 <= b < 33 or 57 <= b < 65 or b >= 97 else (), slow_ends=[(128, 0.15)], roll=0.003)

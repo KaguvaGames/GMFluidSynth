@@ -8,6 +8,8 @@
 function fs_pieces()
 {
     static _all = [
+        { file: "fs_piano_revolution.mid", title: "Revolutionary Étude", by: "Frédéric Chopin", mood: [0.85, 0.16, 0.14], right_hand: [1.0, 0.62, 0.18], left_hand: [1.0, 0.16, 0.22], fall: 10.5 },
+        { file: "fs_piano_turca.mid", title: "Turkish March", by: "Wolfgang Amadeus Mozart", mood: [0.12, 0.50, 0.62], right_hand: [0.35, 1.0, 0.72], left_hand: [0.20, 0.52, 1.0], fall: 9.0 },
         { file: "fs_piano_fantaisie.mid", title: "Fantaisie-Impromptu", by: "Frédéric Chopin", mood: [0.75, 0.22, 0.42], right_hand: [1.0, 0.50, 0.14], left_hand: [0.55, 0.22, 1.0], fall: 9.5 },
         { file: "fs_piano_clair.mid", title: "Clair de lune", by: "Claude Debussy", mood: [0.16, 0.36, 0.85], right_hand: [0.42, 0.80, 1.0], left_hand: [0.30, 0.34, 1.0], fall: 5.5 },
         { file: "fs_piano_maple.mid", title: "Maple Leaf Rag", by: "Scott Joplin", mood: [0.80, 0.42, 0.12], right_hand: [1.0, 0.68, 0.12], left_hand: [0.95, 0.20, 0.16], fall: 7.5 }
@@ -336,9 +338,7 @@ function FsConcertFilm() constructor
     concert = undefined;
     // piece, from which second, how many pictures, and the camera: [second of the part, eye x y z, at x y z, fov]
     static parts = [
-        [0, 0.55, 30 * 23, [[0, -5, -7, 6.5, -4, 7, 3.6, 46], [6.6, 1.5, -11, 9, 1, 7, 4.6, 46], [8, 2.5, -10, 7.5, 4, 7, 4.4, 46], [14, 0, -29, 19, 0, 6, 6.6, 42], [23, 0, -31, 17, 0, 6, 7.4, 42]]],
-        [1, 0.6, 30 * 21, [[0, 9, -8, 5.0, 6, 7, 5.0, 46], [10, 3, -10, 7.0, 4, 7, 5.6, 46], [21, 0, -28, 15, 0, 6, 8.4, 42]]],
-        [2, 0.7, 30 * 17, [[0, -14, -9, 8, -4, 7, 4.2, 46], [8, 9, -10, 8.5, 2, 7, 4.6, 46], [17, 0, -30, 19, 0, 6, 6.6, 42]]]
+        [0, 0.55, 30 * 34, [[0, 0, -25, 15, 0, 6, 6.4, 42], [4, -4, -14, 9, -4, 7, 4.6, 46], [11, -8, -10, 7.5, -6, 7, 4.0, 46], [14, 3, -11, 8.5, 0, 7, 4.6, 46], [21, 0, -28, 19, 0, 6, 6.6, 42], [27, 7, -13, 9, 1, 7, 5.0, 46], [34, 0, -31, 18, 0, 6, 7.2, 42]]]
     ];
     static step = function()
     {
@@ -373,7 +373,7 @@ function FsConcertFilm() constructor
         fs_big_text(36, 24, _l.title, c_white, fa_left, 1.3);
         fs_big_text(38, 74, _l.by, make_colour_rgb(215, 215, 235), fa_left, 0.8);
         draw_set_alpha(clamp(min(_s - 7, _end * 3), 0, 1));
-        fs_big_text(38, 28, part == 0 ? "A SoundFont piano, played live in GameMaker" : (part == 1 ? string(array_length(concert.notes)) + " notes from a " + string(round(film_size(_l.file) / 1024)) + " KB file" : "GMFluidSynth"), make_colour_rgb(230, 230, 245), fa_left, 0.85);
+        fs_big_text(38, 28, _s < 18 ? "A SoundFont piano, played live in GameMaker" : string(array_length(concert.notes)) + " notes from a " + string(round(film_size(_l.file) / 1024)) + " KB file", make_colour_rgb(230, 230, 245), fa_left, 0.85);
         draw_set_alpha(1);
         draw_set_font(-1);
         screen_save("show/" + string_replace_all(string_format(picture, 4, 0), " ", "0") + ".png");

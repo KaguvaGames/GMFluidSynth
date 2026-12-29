@@ -27,6 +27,8 @@
     {"$GMIncludedFile":"","%Name":"fs_piano_clair.mid","CopyToMask":-1,"filePath":"datafiles","name":"fs_piano_clair.mid","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"fs_piano_fantaisie.mid","CopyToMask":-1,"filePath":"datafiles","name":"fs_piano_fantaisie.mid","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"fs_piano_maple.mid","CopyToMask":-1,"filePath":"datafiles","name":"fs_piano_maple.mid","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"fs_piano_revolution.mid","CopyToMask":-1,"filePath":"datafiles","name":"fs_piano_revolution.mid","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"fs_piano_turca.mid","CopyToMask":-1,"filePath":"datafiles","name":"fs_piano_turca.mid","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"ofl-notosans.txt","CopyToMask":-1,"filePath":"datafiles","name":"ofl-notosans.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
   ],
   "isEcma":false,

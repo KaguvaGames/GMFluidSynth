@@ -2,7 +2,7 @@
 
 SoundFont music and sound for GameMaker, built on [FluidSynth](https://www.fluidsynth.org/) 2.6.3.
 
-![Fantaisie-Impromptu on the concert grand of the demo: the notes fall as light and the keys go down as they sound](docs/pictures/piano.jpg)
+![Chopin's Revolutionary Étude on the concert grand of the demo: the notes fall as light and the keys go down as they sound](docs/pictures/piano.jpg)
 
 - Load `.sf2` and `.sf3` SoundFonts, from a file (also in the background) or from a buffer.
 - Play notes live: program and bank select, controllers, pitch bend, pressure, all-notes-off.
@@ -78,7 +78,8 @@ The full API, with every argument, is in `docs/` and in the JSDoc of `scripts/GM
 
 - **The band:** five tin robots play *In the Hall of the Mountain King* live from a MIDI file of 9 KB. Tap a robot to silence it, give it another
   instrument, or change the tempo. The game reads the file too, so every hand arrives in time.
-- **Concert grand:** Chopin's *Fantaisie-Impromptu*, Debussy's *Clair de lune* and Joplin's *Maple Leaf Rag* on a sampled grand piano with 88 keys.
+- **Concert grand**, where the demo starts: Chopin's *Revolutionary Étude* and *Fantaisie-Impromptu*, Mozart's *Turkish March*, Debussy's
+  *Clair de lune* and Joplin's *Maple Leaf Rag* on a sampled grand piano with 88 keys.
   The notes fall as light. Play along with a finger or the keys A to K, change the speed, jump anywhere.
 - **Keyboard, MIDI player, Reverb & chorus, SoundFonts, Render:** one page for each part of the API.
 
@@ -171,6 +172,6 @@ on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices
   `datafiles/fs_demo_orchestra_LICENSE.txt` too: it names everybody who made the samples.
 - **Demo MIDI files:** `fs_demo_song.mid` and `fs_demo_jingle.mid` are original, and `fs_demo_band.mid` is our own arrangement of Edvard Grieg's *In the
   Hall of the Mountain King* (public domain), all made by `tools/make_demo_midi.py`. The piano pieces (`fs_piano_*.mid`, public domain) come from the
-  [Mutopia Project](https://www.mutopiaproject.org/), typeset by Keith OHara (*Clair de lune*), Guy D. Lederfein (*Fantaisie-Impromptu*) and Chris Sawer
-  (*Maple Leaf Rag*); `tools/make_piano_midi.py` added the loudness, the pedal and the small changes of speed.
+  [Mutopia Project](https://www.mutopiaproject.org/), typeset by Keith OHara (*Clair de lune*), Guy D. Lederfein (*Fantaisie-Impromptu*), Roland Goretzki
+  (*Revolutionary Étude*), Rune Zedeler (*Turkish March*) and Chris Sawer (*Turkish March*, *Maple Leaf Rag*); `tools/make_piano_midi.py` added the loudness, the pedal and the small changes of speed.
 - **Demo font:** Noto Sans (SIL Open Font License, `datafiles/ofl-notosans.txt`).

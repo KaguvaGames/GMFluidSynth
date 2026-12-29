@@ -91,3 +91,4 @@ autotest_frames = [230, 230, 150, 420, 150, 150, 300];
 autotest_index = -1;
 autotest_timer = 30;
 if (global.fs_show != "") room_goto(global.fs_show == "piano" ? rm_fs_piano : rm_fs_band);
+else if (!global.fs_autotest && global.fs_ok) room_goto(rm_fs_piano);     // the demo starts with the concert; its button Menu leads to the rest

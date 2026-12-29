@@ -25,7 +25,7 @@ for (var _i = 0; _i < 13; _i++)
     if (keyboard_check_released(ord(_letters[_i]))) fluidsynth_note_off(channel, 72 + _i);
 }
 var _w = display_get_gui_width(), _h = display_get_gui_height(), _my = device_mouse_y_to_gui(0);
-var _over = mouse_check_button(mb_left) && _my < _h - 104 && _my > 60 ? concert.key_at(device_mouse_x_to_gui(0) / _w, _my / _h) : -1;
+var _over = mouse_check_button(mb_left) && _my < _h - 156 && _my > 60 ? concert.key_at(device_mouse_x_to_gui(0) / _w, _my / _h) : -1;
 if (_over != clicked)
 {
     if (clicked >= 0) fluidsynth_note_off(channel, clicked);
@@ -44,7 +44,7 @@ if (!global.fs_autotest) exit;
 if (t == 2)
 {
     fs_test("piano: the orchestra SoundFont is loaded", fs_orchestra_ready() && fluidsynth_soundfont_preset_count(global.fs_orchestra) == 13);
-    fs_test("piano: every note of the piece", array_length(concert.notes) == 3014, array_length(concert.notes));
+    fs_test("piano: every note of the piece", array_length(concert.notes) == 2082, array_length(concert.notes));
     var _all = true;
     for (var _i = 0; _i < array_length(concert.notes); _i++) if (concert.notes[_i].key < 21 || concert.notes[_i].key > 108) _all = false;
     fs_test("piano: all on the 88 keys", _all);

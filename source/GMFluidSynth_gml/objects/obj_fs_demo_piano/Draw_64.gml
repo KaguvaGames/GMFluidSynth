@@ -10,13 +10,13 @@ if (fs_ui_button(_w - 150, 12, 136, 44, "Menu")) { room_goto(rm_fs_menu); exit; 
 var _y = _h - 92;
 draw_set_colour(c_black);
 draw_set_alpha(0.6);
-draw_rectangle(0, _y - 10, _w, _h - 30, false);
+draw_rectangle(0, _y - 62, _w, _h - 30, false);
 draw_set_alpha(1);
 var _playing = fluidsynth_player_get_state(player) == FluidSynthPlayerState.Playing;
 if (fs_ui_button(20, _y, 90, 46, _playing ? "Pause" : "Play", _playing) && now >= 0) { if (_playing) fluidsynth_player_stop(player); else fluidsynth_player_play(player); }
-for (var _i = 0; _i < array_length(pieces); _i++) if (fs_ui_button(120 + _i * 190, _y, 180, 46, pieces[_i].title, _i == piece) && _i != piece) open_piece(_i);
+for (var _i = 0; _i < array_length(pieces); _i++) if (fs_ui_button(20 + _i * 230, _y - 54, 220, 46, pieces[_i].title, _i == piece) && _i != piece) open_piece(_i);
 // how far it is: tap to go there
-var _x = 710, _long = _w - 290 - _x - 30;
+var _x = 130, _long = _w - 290 - _x - 30;
 draw_set_colour(FS_COL_BTN);
 draw_rectangle(_x, _y + 18, _x + _long, _y + 28, false);
 draw_set_colour(FS_COL_ACCENT);
