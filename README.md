@@ -151,12 +151,12 @@ Libraries, and Embedded Content* with **Embed & Sign**.
 
 ## Support
 
-GMFluidSynth is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMFluidSynth is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licences
 
-- GMFluidSynth: free to use, also in games you sell. Your game's credits must say "Uses GMFluidSynth by Kaguva Games". See [LICENSE](LICENSE).
+- GMFluidSynth: free to use, also in games you sell. Your game's credits must say "Uses GMFluidSynth by Kaguva". See [LICENSE](LICENSE).
 - **FluidSynth** is LGPL-2.1-or-later (`third_party/fluidsynth/LICENSE`). GMFluidSynth links it **dynamically** and
   ships it as its own file (`libfluidsynth-3.dll`, `libfluidsynth.dylib`, `libfluidsynth.so`, `fluidsynth.framework`),
   built from the unmodified upstream source with the build scripts and flags above. Anyone may replace that file with
