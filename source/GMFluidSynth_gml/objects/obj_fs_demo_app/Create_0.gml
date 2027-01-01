@@ -18,6 +18,9 @@ if (global.fs_autotest && file_exists(game_save_id + "gmfluidsynth_autotest_log.
 
 // GMFS_SHOW=band or GMFS_SHOW=piano makes the film of that page
 global.fs_show = environment_get_variable("GMFS_SHOW");
+// GMFS_FILM=grand+tempo makes the clips of scr_fs_shows, with their sound
+clips = environment_get_variable("GMFS_FILM");
+if (clips != "") global.fs_show = "clips";
 
 // Before fluidsynth_init every call fails cleanly
 fs_test("note_on before init returns NotInitialized", fluidsynth_note_on(0, 60, 100) == FluidSynthError.NotInitialized);
@@ -90,5 +93,6 @@ autotest_rooms = [rm_fs_band, rm_fs_piano, rm_fs_keyboard, rm_fs_player, rm_fs_e
 autotest_frames = [230, 230, 150, 420, 150, 150, 300];
 autotest_index = -1;
 autotest_timer = 30;
-if (global.fs_show != "") room_goto(global.fs_show == "piano" ? rm_fs_piano : rm_fs_band);
+if (global.fs_show == "clips") clips = new FsClips(clips);
+else if (global.fs_show != "") room_goto(global.fs_show == "piano" ? rm_fs_piano : rm_fs_band);
 else if (!global.fs_autotest && global.fs_ok) room_goto(rm_fs_piano);     // the demo starts with the concert; its button Menu leads to the rest

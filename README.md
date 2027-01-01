@@ -17,12 +17,13 @@ The MIDI keyboard / port side (RtMidi) is a separate extension: GMRtMidi.
 | Platform | Status |
 |---|---|
 | Windows x64 | Built and verified: the demo's autotest passes (93/93) on a Windows 10 PC (2026-12-28), with real audio output. |
-| macOS (arm64 + x86_64) | Built and verified: the autotest passes (93/93) on a Mac mini (Apple silicon, 2026-12-28), real audio output. |
+| macOS (arm64 + x86_64) | Built and verified: the autotest passes (94/94) on a Mac mini (Apple silicon, 2026-12-31), through its real output device. |
 | iOS (device, simulator) | Built (`GMFluidSynth.xcframework` + `fluidsynth.xcframework`). The autotest passes (76/76) on an iPhone 13, out loud through its speaker with no audio underruns (2026-12-12 and 2026-12-23). A person listened (2026-12-23): "clean". See *iOS* below. |
 | Android (arm64-v8a, armeabi-v7a, x86_64) | Built (NDK r27c, API 21+, 16 KB page aligned). The autotest passes (76/76) on a Pixel 9 (2026-12-23), out loud through AAudio's low-latency stream, with no audio underruns. A person listened (2026-12-23): "clean". Not run on 32-bit ARM or x86_64 devices. |
 | Linux x64 | Built on Ubuntu 22.04 (needs glibc 2.34+) and the autotest passes (93/93) on an Ubuntu 24.04 VM (2026-12-29). The VM has no sound card: output went to PulseAudio's dummy device, not heard on real speakers. |
 
 The two new pages of the demo, *The band* and *Concert grand*, and their 17 checks came on 2026-12-28 and ran on Windows and macOS only.
+The choice of instrument and hall on *Concert grand*, and its check, came on 2026-12-31 and ran on macOS only.
 The extension itself did not change.
 
 ## When to use it
@@ -81,6 +82,9 @@ The full API, with every argument, is in `docs/` and in the JSDoc of `scripts/GM
 - **Concert grand**, where the demo starts: Chopin's *Revolutionary Étude* and *Fantaisie-Impromptu*, Mozart's *Turkish March*, Debussy's
   *Clair de lune* and Joplin's *Maple Leaf Rag* on a sampled grand piano with 88 keys.
   The notes fall as light. Play along with a finger or the keys A to K, change the speed, jump anywhere.
+  While it plays, *Sound* (key I) gives the piece to other instruments and *Hall* (key R) turns the small room into a cathedral.
+- `GMFS_FILM=grand+tempo` (an environment variable; the names are in `fs_clips()`) saves short clips as pictures, 60 for each second, each with the sound that
+  FluidSynth rendered for it, in the save folder (`fluidsynth_show`). Nothing is played.
 - **Keyboard, MIDI player, Reverb & chorus, SoundFonts, Render:** one page for each part of the API.
 
 ![Five tin robots play a MIDI file: bass, strings, drums, xylophone and organ](docs/pictures/band.jpg)

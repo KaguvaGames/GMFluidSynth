@@ -12,6 +12,36 @@ clicked = -1;                           // the key under the finger
 channel = 2;                            // the visitor plays on this one
 t = 0;
 
+sounds = fs_piano_sounds();
+sound = 0;                              // which of them plays the piece
+hall = false;                           // a cathedral instead of a dry room
+/// The piece is played by another instrument, from a second of it on
+set_sound = function(_i, _from)
+{
+    sound = _i;
+    var _q = sounds[_i];
+    if (_q[5] == undefined) concert.change_look(_from, pieces[piece].right_hand, pieces[piece].left_hand, pieces[piece].mood);
+    else concert.change_look(_from, _q[5], _q[6], _q[7]);
+    send_sound();
+};
+/// Said again now and then: the MIDI file chooses its own instrument when it starts again
+send_sound = function()
+{
+    var _q = sounds[sound];
+    for (var _c = 0; _c < 2; _c++)
+    {
+        fluidsynth_program_change(_c, _q[1 + _c]);
+        fluidsynth_cc(_c, 7, _q[3 + _c]);
+        fluidsynth_cc(_c, 91, hall ? 127 : 40);
+    }
+};
+set_hall = function(_on)
+{
+    hall = _on;
+    if (hall) fluidsynth_reverb_set(0.92, 0.12, 1, 1); else fluidsynth_reverb_set(0.2, 0, 0.5, 0.9);
+    send_sound();
+};
+
 open_piece = function(_i)
 {
     piece = _i;
@@ -22,6 +52,7 @@ open_piece = function(_i)
     fluidsynth_player_set_loop(player, 1);
     fluidsynth_player_set_tempo(player, tempo);
     now = -1.5;
+    if (sound > 0) set_sound(sound, -1000);
 };
 film = undefined;
 if (global.fs_show == "piano")

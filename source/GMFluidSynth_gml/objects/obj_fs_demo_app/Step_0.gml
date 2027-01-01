@@ -1,3 +1,4 @@
+if (is_struct(clips)) exit;
 if (keyboard_check_pressed(vk_escape))
 {
     if (room != rm_fs_menu) room_goto(rm_fs_menu);

@@ -39,6 +39,8 @@ function FsConcert(_song, _look) constructor
     lamps = array_create(40, 0);
     loud = 0;
     bits = [];
+    space = 0;                       // how large the hall sounds and looks: 0 a dry room, 1 a cathedral
+    rings = [];                     // what the hall gives back: rings of light on the back wall
     eye = [0, -31, 21];
     at = [0, 6, 4.6];
     fov = 42;
@@ -122,18 +124,48 @@ function FsConcert(_song, _look) constructor
         }
     };
     static __col = function(_c, _k = 1) { return make_colour_rgb(255 * sqrt(clamp(_c[0] * _k, 0, 1)), 255 * sqrt(clamp(_c[1] * _k, 0, 1)), 255 * sqrt(clamp(_c[2] * _k, 0, 1))); };
-    colours = [__col(look.right_hand), __col(look.left_hand)];
     fall = look.fall;
-    // all the notes of the piece in one buffer: only its matrix moves
-    bars = vertex_create_buffer();
-    vertex_begin(bars, __format());
-    for (var _i = 0, _n = array_length(notes); _i < _n; _i++)
+    dense = 0;          // how much is played now, and the light it makes in the hall (0 to 1)
+    glow = 0;
+    pools = array_create(40, 0);        // ten lights on the wall: x, how strong it is going to be, how strong it is (below 0: the left hand), -. They fade slowly
+    // the colours of the notes, and from which second of the piece they count
+    looks = [{ from: -1000, right_hand: look.right_hand, left_hand: look.left_hand, mood: look.mood }];
+    mood = [look.mood[0], look.mood[1], look.mood[2]];
+    bars = -1;
+    /// Other colours for every note from a second on: another instrument
+    static change_look = function(_from, _right, _left, _mood)
     {
-        var _q = notes[_i], _black = fs_is_black_key(_q.key), _hw = _black ? 0.29 : 0.42, _hh = max(0.16, (_q.to - _q.at) * fall / 2 - 0.05), _m = 0.8;
-        __quad(bars, _q.x, 0, _q.at * fall + _hh, _hw + _m, _hh + _m, colours[_q.hand], 1, _hw, _hh, clamp((_q.strong - 0.2) * 1.4, 0, 1), -_hw - _m, _hw + _m, -_hh - _m, _hh + _m);
-    }
-    vertex_end(bars);
-    vertex_freeze(bars);
+        while (array_length(looks) > 0 && array_last(looks).from >= _from) array_pop(looks);
+        array_push(looks, { from: _from, right_hand: _right, left_hand: _left, mood: _mood });
+        __make_bars();
+    };
+    static __look_at = function(_second)
+    {
+        var _k = array_length(looks) - 1;
+        while (_k > 0 && looks[_k].from > _second) _k--;
+        return looks[_k];
+    };
+    // all the notes of the piece in one buffer: only its matrix moves
+    static __make_bars = function()
+    {
+        if (bars != -1) vertex_delete_buffer(bars);
+        bars = vertex_create_buffer();
+        vertex_begin(bars, __format());
+        var _cols = [];
+        for (var _k = 0; _k < array_length(looks); _k++) array_push(_cols, [__col(looks[_k].right_hand), __col(looks[_k].left_hand)]);
+        var _k = 0;
+        for (var _i = 0, _n = array_length(notes); _i < _n; _i++)
+        {
+            var _q = notes[_i], _black = fs_is_black_key(_q.key), _hw = _black ? 0.29 : 0.42, _hh = max(0.16, (_q.to - _q.at) * fall / 2 - 0.05), _m = 0.8;
+            while (_k < array_length(looks) - 1 && looks[_k + 1].from <= _q.at) _k++;
+            __quad(bars, _q.x, 0, _q.at * fall + _hh, _hw + _m, _hh + _m, _cols[_k][_q.hand], 1, _hw, _hh, clamp((_q.strong - 0.2) * 1.4, 0, 1), -_hw - _m, _hw + _m, -_hh - _m, _hh + _m);
+        }
+        vertex_end(bars);
+        vertex_freeze(bars);
+    };
+    __make_bars();
+    now_look = looks[0];
+    colours = [__col(look.right_hand), __col(look.left_hand)];
     hall = vertex_create_buffer();
     vertex_format_begin();
     vertex_format_add_position_3d();
@@ -149,6 +181,20 @@ function FsConcert(_song, _look) constructor
 
     static __rand = function(_n) { return frac(sin(_n * 127.1 + 3.7) * 43758.5453); };      // always the same, so a film can be made twice
 
+    /// A note lights the wall behind it: the light that is there already moves a little, else the weakest one is taken
+    static __light = function(_x, _side, _s)
+    {
+        var _best = -1, _weak = 0;
+        for (var _i = 0; _i < 40; _i += 4)
+        {
+            if (pools[_i + 1] * _side > 0.05 && abs(pools[_i] - _x) < 2.5) { _best = _i; break; }
+            if (abs(pools[_i + 1]) < abs(pools[_weak + 1])) _weak = _i;
+        }
+        if (_best >= 0) pools[_best] += (_x - pools[_best]) * 0.3;
+        else { _best = _weak; pools[_best] = _x; pools[_best + 2] = 0; }
+        pools[_best + 1] = _side * max(abs(pools[_best + 1]), _s);
+    };
+
     /// _now: seconds in the piece; _dt: since the last step
     static step = function(_now, _dt)
     {
@@ -160,13 +206,19 @@ function FsConcert(_song, _look) constructor
         }
         now = _now;
         clock += _dt;
+        var _look = __look_at(now);
+        if (_look != now_look) { now_look = _look; colours = [__col(_look.right_hand), __col(_look.left_hand)]; }
+        for (var _i = 0; _i < 3; _i++) mood[_i] += (_look.mood[_i] - mood[_i]) * (1 - exp(-_dt * 5));
         var _want = array_create(88, 0), _n = array_length(notes), _sum = 0;
         while (begun < _n && notes[begun].at <= now)
         {
             var _q = notes[begun++];
             loud = max(loud, _q.strong);
+            dense += _q.strong * _q.strong;
+            __light(_q.x, _q.hand == 0 ? 1 : -1, 0.3 + 0.8 * _q.strong);
             down[_q.key - 21] *= 0.35;                  // the same key again: it comes up first
             if (now - _q.at > 0.3) continue;
+            if (space > 0.02 && array_length(rings) < 26) array_push(rings, { x: _q.x, age: 0, life: 0.25 + 2.6 * space, hand: _q.hand, strong: _q.strong * min(1, space * 2) });
             repeat (3 + round(_q.strong * 5))
             {
                 made++;
@@ -195,6 +247,14 @@ function FsConcert(_song, _look) constructor
             down[_k] += (_want[_k] - down[_k]) * (1 - exp(-_dt * (_want[_k] != 0 ? 45 : 16)));
         }
         loud *= exp(-_dt * 0.8);
+        dense *= exp(-_dt * 1.7);
+        for (var _i = 0; _i < 40; _i += 4)
+        {
+            pools[_i + 1] *= exp(-_dt * 2.4);
+            pools[_i + 2] += (pools[_i + 1] - pools[_i + 2]) * (1 - exp(-_dt * 14));
+        }
+        glow += (1 - exp(-dense * 0.28) - glow) * (1 - exp(-_dt * 9));
+        for (var _i = array_length(rings) - 1; _i >= 0; _i--) { rings[_i].age += _dt; if (rings[_i].age > rings[_i].life) array_delete(rings, _i, 1); }
         for (var _i = array_length(bits) - 1; _i >= 0; _i--)
         {
             var _p = bits[_i];
@@ -236,6 +296,11 @@ function FsConcert(_song, _look) constructor
             var _p = bits[_i], _a = 1 - _p.age / _p.life;
             __quad(air, _p.x, 6.3, _p.z, _p.size * 1.6, _p.size * 1.6, colours[_p.hand], 1, 0, -1, 2.2 * _a, -1, 1, -1, 1);
         }
+        for (var _i = 0; _i < array_length(rings); _i++)
+        {
+            var _p = rings[_i], _a = 1 - _p.age / _p.life, _s = 2 + 15 * _p.age;
+            __quad(air, _p.x, 21.5, FS_EDGE - 0.5 + _s / 2, _s, (_s + 3) / 2, colours[_p.hand], 1, 0, -3, 0.40 * _a * _a * _p.strong, -1, 1, -3 / _s, 1);       // not below the piano
+        }
         vertex_end(air);
 
         gpu_push_state();
@@ -247,16 +312,19 @@ function FsConcert(_song, _look) constructor
         gpu_set_ztestenable(true);
         gpu_set_zwriteenable(false);
         shader_set(shd_fs_hall);
-        shader_set_uniform_f(shader_get_uniform(shd_fs_hall, "u_now"), clock, loud, 0, 0);
-        shader_set_uniform_f_array(shader_get_uniform(shd_fs_hall, "u_mood"), look.mood);
+        shader_set_uniform_f(shader_get_uniform(shd_fs_hall, "u_now"), clock, loud, space, glow);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_hall, "u_lamps"), pools);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_hall, "u_right"), now_look.right_hand);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_hall, "u_left"), now_look.left_hand);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_hall, "u_mood"), mood);
         vertex_submit(hall, pr_trianglelist, -1);
         gpu_set_zwriteenable(true);
         shader_set(shd_fs_grand);
         shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_keys"), down);
         shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_lamps"), lamps);
         shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_eye"), eye);
-        shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_right"), look.right_hand);
-        shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_left"), look.left_hand);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_right"), now_look.right_hand);
+        shader_set_uniform_f_array(shader_get_uniform(shd_fs_grand, "u_left"), now_look.left_hand);
         vertex_submit(__piano(), pr_trianglelist, -1);
         gpu_set_zwriteenable(false);
         gpu_set_blendenable(true);
@@ -264,7 +332,7 @@ function FsConcert(_song, _look) constructor
         shader_set(shd_fs_notes);
         var _u = shader_get_uniform(shd_fs_notes, "u_line"), _z = now * fall;
         // what the black board mirrors, then the notes themselves
-        shader_set_uniform_f(_u, FS_EDGE - 0.1, 1, 0, 0.34);
+        shader_set_uniform_f(_u, FS_EDGE - 0.1, 1, 0, 0.55 + 0.4 * glow);
         matrix_set(matrix_world, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -0.6, 0, 0, 6.45, FS_EDGE + 0.6 * _z, 1]);
         vertex_submit(bars, pr_trianglelist, -1);
         shader_set_uniform_f(_u, FS_EDGE, 0, 27, 1);

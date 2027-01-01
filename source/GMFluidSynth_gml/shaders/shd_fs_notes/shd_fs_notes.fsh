@@ -8,7 +8,8 @@ void main() {
     vec3 c = v_colour.rgb * v_colour.rgb;
     if (v_half.y < 0.0) {
         // light only: a round spark, or a beam that gets thinner upwards
-        float a = v_half.y > -1.5 ? pow(max(1.0 - length(v_at), 0.0), 2.0) : pow(max(1.0 - abs(v_at.x), 0.0), 2.0) * pow(max(1.0 - v_at.y, 0.0), 1.6);
+        float a = v_half.y < -2.5 ? pow(max(1.0 - abs(length(v_at) - 0.86) * 8.0, 0.0), 2.0) : v_half.y > -1.5 ? pow(max(1.0 - length(v_at), 0.0), 2.0) : pow(max(1.0 - abs(v_at.x), 0.0), 2.0) * pow(max(1.0 - v_at.y, 0.0), 1.6);
+        if (v_half.y < -2.5) a *= smoothstep(u_line.x - 0.4, u_line.x + 3.0, v_z);        // a ring fades out behind the piano
         gl_FragColor = vec4(c * a * v_colour.a * v_half.z, 0.0);
         return;
     }
@@ -30,7 +31,7 @@ void main() {
     vec3 glow = c * exp(-max(d, 0.0) * 4.2) * (0.16 + 0.30 * loud + 0.75 * on) * (1.0 - inside);
     glow *= smoothstep(0.75, 0.45, max(d, 0.0));
     float fade = smoothstep(u_line.z, u_line.z - 9.0, v_z) * u_line.w;
-    if (up > 0.5) fade = u_line.w * exp(-past * 0.9);
+    if (up > 0.5) fade = u_line.w * exp(-past * 0.5);
     body = body / (1.0 + 0.35 * max(max(body.r, body.g), body.b));
     gl_FragColor = vec4(sqrt(body) * inside * fade + glow * fade, inside * fade);
 }

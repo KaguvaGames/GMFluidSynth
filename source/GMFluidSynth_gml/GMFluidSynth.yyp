@@ -43,6 +43,7 @@
     {"id":{"name":"ExtensionCore_api","path":"scripts/ExtensionCore_api/ExtensionCore_api.yy",},},
     {"id":{"name":"ExtensionCore_exports","path":"scripts/ExtensionCore_exports/ExtensionCore_exports.yy",},},
     {"id":{"name":"GMFluidSynth_API","path":"scripts/GMFluidSynth_API/GMFluidSynth_API.yy",},},
+    {"id":{"name":"scr_fs_shows","path":"scripts/scr_fs_shows/scr_fs_shows.yy",},},
     {"id":{"name":"scr_fs_demo_ui","path":"scripts/scr_fs_demo_ui/scr_fs_demo_ui.yy",},},
     {"id":{"name":"scr_fs_band","path":"scripts/scr_fs_band/scr_fs_band.yy",},},
     {"id":{"name":"scr_fs_concert","path":"scripts/scr_fs_concert/scr_fs_concert.yy",},},
